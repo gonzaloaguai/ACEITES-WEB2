@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Google Sheet</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body { font-family: Arial; margin: 20px; background: #f4f6f8; }
+  h2 { text-align: center; color: #4285f4; }
+  .menu { display: flex; justify-content: center; margin-bottom: 20px; }
+  select { padding: 8px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.95em; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+  th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+  th { background: #4285f4; color: white; }
+  canvas { background: white; border-radius: 10px; padding: 20px; }
+</style>
+</head>
+<body>
+
+<h2>📊 CONTROL DE CAMBIOS DE ACEITES</h2>
+
+<div class="menu">
+  <select id="descargar" onchange="descargarArchivo()">
+    <option value="">⬇ Descargar como...</option>
+    <option value="xlsx">Excel (.xlsx)</option>
+    <option value="csv">CSV (.csv)</option>
+    <option value="pdf">PDF (.pdf)</option>
+  </select>
+</div>
+
+<h3>Tabla de Datos</h3>
+<table id="tabla"></table>
+
+<h3>Gráfico Interactivo</h3>
+<canvas id="grafico"></canvas>
+
+<script>
+const sheetID = "10rRPAEIDXslsaJzxmi7eWK1Mi5LpkdrtJXB5U-52DIU"; // tu ID de hoja
+const endpoint = "https://script.google.com/macros/s/AKfycbwvJ5GqlIEMRJcZf9O1kdadL6ZORTPKN0eK19eStffxwsBV_coiKy_YKHcSyqroTZpj/exec"; // reemplaza con tu URL de Apps Script
+
+// Función para crear tabla y gráfico
+fetch(endpoint)
+  .then(res => res.json())
+  .then(data => {
+    // Tabla
+    let tabla = document.getElementById("tabla");
+    data.forEach((fila, i) => {
+      let tr = document.createElement("tr");
+      fila.forEach(celda => {
+        let td = document.createElement(i===0 ? "th" : "td");
+        td.textContent = celda;
+        tr.appendChild(td);
+      });
+      tabla.appendChild(tr);
+    });
+
+    // Gráfico
+    const etiquetas = data.slice(1).map(f => f[0]);
+    const valores = data.slice(1).map(f => parseFloat(f[1]));
+    const ctx = document.getElementById('grafico').getContext('2d');
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: etiquetas,
+        datasets: [{
+          label: 'Valores',
+          data: valores,
+          backgroundColor: 'rgba(66, 133, 244, 0.7)',
+          borderColor: 'rgba(66, 133, 244, 1)',
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  });
+
+// Función de descargas
+function descargarArchivo() {
+  const formato = document.getElementById("descargar").value;
+  if (!formato) return;
+  let url = `https://docs.google.com/spreadsheets/d/${sheetID}/export?format=${formato}`;
+  window.open(url, "_blank");
+  document.getElementById("descargar").value = "";
+}
+</script>
+
+</body>
+</html>
