@@ -3,24 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard Google Sheet</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<title>Dashboard Filtrado Avanzado</title>
 <style>
-  body { font-family: Arial; margin: 20px; background: #f4f6f8; }
-  h2 { text-align: center; color: #4285f4; }
-  .menu { display: flex; justify-content: center; margin-bottom: 20px; }
-  select { padding: 8px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.95em; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
-  th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
-  th { background: #4285f4; color: white; }
-  canvas { background: white; border-radius: 10px; padding: 20px; }
+body { font-family: Arial; margin: 20px; background: #f4f6f8; }
+h2 { text-align: center; color: #4285f4; }
+.menu { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; justify-content: center; }
+input { padding: 8px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.95em; }
+button, select { padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; background: white; cursor: pointer; }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+th { background: #4285f4; color: white; }
 </style>
 </head>
 <body>
 
-<h2>📊 CONTROL DE CAMBIOS DE ACEITES</h2>
+<h2>📊 Dashboard Filtrado Avanzado</h2>
 
+<div class="menu" id="filtros"></div>
 <div class="menu">
+  <button onclick="cargarTabla()">Filtrar</button>
   <select id="descargar" onchange="descargarArchivo()">
     <option value="">⬇ Descargar como...</option>
     <option value="xlsx">Excel (.xlsx)</option>
@@ -29,57 +30,56 @@
   </select>
 </div>
 
-<h3>Tabla de Datos</h3>
 <table id="tabla"></table>
 
-<h3>Gráfico Interactivo</h3>
-<canvas id="grafico"></canvas>
-
 <script>
-const sheetID = "10rRPAEIDXslsaJzxmi7eWK1Mi5LpkdrtJXB5U-52DIU"; // tu ID de hoja
-const endpoint = "https://script.google.com/macros/s/AKfycbwvJ5GqlIEMRJcZf9O1kdadL6ZORTPKN0eK19eStffxwsBV_coiKy_YKHcSyqroTZpj/exec"; // reemplaza con tu URL de Apps Script
+const sheetID = "10rRPAEIDXslsaJzxmi7eWK1Mi5LpkdrtJXB5U-52DIU";
+const endpoint = "https://script.google.com/macros/s/AKfycbyC-kvWdIeB-rHWCN0OgHoGbMzH7Ye8z1tcQuIvYj-0iQGuOOOClLNzl3kMf4_BM_HN/exec?Estado=HRS%TRABAJA&HRS%TRABAJA=>30"; // reemplaza con tu Apps Script
 
-// Función para crear tabla y gráfico
+// Cargar encabezados y crear inputs
 fetch(endpoint)
   .then(res => res.json())
-  .then(data => {
-    // Tabla
-    let tabla = document.getElementById("tabla");
-    data.forEach((fila, i) => {
-      let tr = document.createElement("tr");
-      fila.forEach(celda => {
-        let td = document.createElement(i===0 ? "th" : "td");
-        td.textContent = celda;
-        tr.appendChild(td);
-      });
-      tabla.appendChild(tr);
+  .then(datos => {
+    const encabezado = datos[0];
+    const filtrosDiv = document.getElementById("filtros");
+    encabezado.forEach(col => {
+      const input = document.createElement("input");
+      input.placeholder = col + " (>= números con >, texto normal)";
+      input.id = "filtro_" + col;
+      filtrosDiv.appendChild(input);
     });
-
-    // Gráfico
-    const etiquetas = data.slice(1).map(f => f[0]);
-    const valores = data.slice(1).map(f => parseFloat(f[1]));
-    const ctx = document.getElementById('grafico').getContext('2d');
-    new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: etiquetas,
-        datasets: [{
-          label: 'Valores',
-          data: valores,
-          backgroundColor: 'rgba(66, 133, 244, 0.7)',
-          borderColor: 'rgba(66, 133, 244, 1)',
-          borderWidth: 1
-        }]
-      },
-      options: {
-        responsive: true,
-        plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true } }
-      }
-    });
+    cargarTabla(); // tabla inicial
   });
 
-// Función de descargas
+// Función para cargar tabla con filtros
+function cargarTabla() {
+  const inputs = document.querySelectorAll('[id^="filtro_"]');
+  let url = endpoint + "?";
+  inputs.forEach(input => {
+    if (input.value.trim() !== "") {
+      const col = input.id.replace("filtro_", "");
+      url += encodeURIComponent(col) + "=" + encodeURIComponent(input.value.trim()) + "&";
+    }
+  });
+
+  fetch(url)
+    .then(res => res.json())
+    .then(datos => {
+      const tabla = document.getElementById("tabla");
+      tabla.innerHTML = "";
+      datos.forEach((fila, i) => {
+        const tr = document.createElement("tr");
+        fila.forEach(celda => {
+          const td = document.createElement(i===0 ? "th" : "td");
+          td.textContent = celda;
+          tr.appendChild(td);
+        });
+        tabla.appendChild(tr);
+      });
+    });
+}
+
+// Descargas
 function descargarArchivo() {
   const formato = document.getElementById("descargar").value;
   if (!formato) return;
